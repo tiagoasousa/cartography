@@ -141,7 +141,7 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    if args.build:
+    if deployed is None:
         git("update-ref", "refs/franken/candidate", built)
         print(f"{MARKER_PASS} — rebuilt refs/franken/candidate")
         return 0
