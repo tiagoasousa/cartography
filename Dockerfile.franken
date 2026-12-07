@@ -30,5 +30,8 @@ RUN groupadd --gid 10001 cartography \
     && useradd --uid 10001 --gid 10001 --no-create-home cartography
 USER 10001:10001
 WORKDIR /var/cartography
+# Check the installed CLI as the runtime user. The fixture exists only in this build step.
+RUN --mount=type=bind,source=.ci/runtime-rules,target=/rules \
+    cartography-rules --rules-folder /rules list external-smoke
 ENTRYPOINT ["cartography"]
 CMD ["-h"]

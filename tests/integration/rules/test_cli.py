@@ -25,7 +25,7 @@ def test_rules_cli_runs_local_finding_model(
 ):
     # Arrange
     monkeypatch.delenv("NEO4J_PASSWORD", raising=False)
-    neo4j_session.run("CREATE (:LocalRuleAsset {id: 'runtime-test'})").consume()
+    neo4j_session.run("MERGE (:LocalRuleAsset {id: 'runtime-test'})").consume()
     path = tmp_path / "asset_rule.py"
     path.write_text(
         dedent(
