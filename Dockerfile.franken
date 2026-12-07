@@ -33,5 +33,7 @@ WORKDIR /var/cartography
 # Check the installed CLI as the runtime user. The fixture exists only in this build step.
 RUN --mount=type=bind,source=.ci/runtime-rules,target=/rules \
     cartography-rules --rules-folder /rules list external-smoke
+RUN --mount=type=bind,source=.ci/verify-cartography.py,target=/tmp/verify-cartography.py \
+    python /tmp/verify-cartography.py
 ENTRYPOINT ["cartography"]
 CMD ["-h"]

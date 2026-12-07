@@ -75,9 +75,11 @@ def main() -> int:
         "rule_is_default",
     ):
         _check(
-            f"ELBV2ListenerSchema.properties.{prop}",
+            f"ELBV2ListenerNodeProperties.{prop}",
             _attr(
-                "cartography.models.aws.ec2.loadbalancerv2", "ELBV2ListenerSchema", prop
+                "cartography.models.aws.ec2.loadbalancerv2",
+                "ELBV2ListenerNodeProperties",
+                prop,
             ),
         )
 

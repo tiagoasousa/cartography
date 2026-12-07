@@ -85,15 +85,16 @@ def test_invalid_rules_file_fails_before_connecting(
     driver.assert_not_called()
 
 
-def test_collision_between_files_reports_second_file(tmp_path):
+def test_collision_between_files_reports_second_file(tmp_path, monkeypatch):
     # Arrange
+    monkeypatch.chdir(tmp_path)
     paths = [tmp_path / "first.py", tmp_path / "second.py"]
     for path in paths:
         path.write_text(RULE_FILE_SOURCE + "RULES = [rule]")
 
     # Act
     result = runner.invoke(
-        app, ["--rules-file", str(paths[0]), "--rules-file", str(paths[1]), "list"]
+        app, ["--rules-file", paths[0].name, "--rules-file", paths[1].name, "list"]
     )
 
     # Assert
@@ -154,8 +155,9 @@ def test_scheduled_run_all_rediscovers_folder(tmp_path):
     ]
 
 
-def test_folder_rule_collides_with_explicit_file(tmp_path):
+def test_folder_rule_collides_with_explicit_file(tmp_path, monkeypatch):
     # Arrange
+    monkeypatch.chdir(tmp_path)
     folder = tmp_path / "rules"
     folder.mkdir()
     explicit = tmp_path / "single.py"
@@ -164,7 +166,7 @@ def test_folder_rule_collides_with_explicit_file(tmp_path):
 
     # Act
     result = runner.invoke(
-        app, ["--rules-file", str(explicit), "--rules-folder", str(folder), "list"]
+        app, ["--rules-file", explicit.name, "--rules-folder", folder.name, "list"]
     )
 
     # Assert
