@@ -12,6 +12,7 @@ Run from the fork checkout. Exits 0 with "RESULT: PASS", 1 on drift.
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +38,8 @@ def read_manifest(path: Path) -> list[tuple[str, str]]:
         if not line or line.startswith("#"):
             continue
         sha = line.split()[0]
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            sys.exit(f"FAIL {path}:{lineno}: expected a full commit SHA")
         entries.append((sha, raw))
     if not entries:
         sys.exit(f"FAIL manifest has no entries: {path}")
@@ -46,7 +49,13 @@ def read_manifest(path: Path) -> list[tuple[str, str]]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="origin/master", help="ref to rebuild onto")
-    ap.add_argument("--branch", default="franken-master", help="ref to compare")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--branch", help="ref to compare (default: franken-master)")
+    mode.add_argument(
+        "--build",
+        action="store_true",
+        help="write the replay to refs/franken/candidate",
+    )
     ap.add_argument("--manifest", required=True)
     args = ap.parse_args()
 
@@ -55,10 +64,12 @@ def main() -> int:
         sys.exit(f"FAIL no manifest at {manifest}")
 
     base = rev(args.base)
-    deployed = rev(args.branch)
+    branch = args.branch or "franken-master"
+    deployed = None if args.build else rev(branch)
     entries = read_manifest(manifest)
     print(f"  base:     {base[:8]} ({args.base})")
-    print(f"  deployed: {deployed[:8]} ({args.branch})")
+    if deployed:
+        print(f"  deployed: {deployed[:8]} ({branch})")
     print(f"  manifest: {len(entries)} patches")
 
     # Every patch must resolve here. A commit kept alive only by a feature branch
@@ -83,9 +94,7 @@ def main() -> int:
 
     # Build in a scratch worktree so the caller's checkout is never disturbed.
     scratch = (
-        Path(git("rev-parse", "--show-toplevel").stdout.strip())
-        / ".git"
-        / "franken-verify"
+        Path(git("rev-parse", "--absolute-git-dir").stdout.strip()) / "franken-verify"
     )
     git("worktree", "remove", "--force", str(scratch), check=False)
     if scratch.exists():
@@ -124,16 +133,29 @@ def main() -> int:
 
     print(f"  rebuilt:  {built[:8]}")
 
+    catalog = "cartography/rules/data/rules"
+    changed = git("diff", "--name-only", base, built, "--", catalog).stdout
+    if changed:
+        print(
+            f"FAIL manifest changes the upstream rule catalog:\n{changed}",
+            file=sys.stderr,
+        )
+        return 1
+    if args.build:
+        git("update-ref", "refs/franken/candidate", built)
+        print(f"{MARKER_PASS} — rebuilt refs/franken/candidate")
+        return 0
+
     # Compare trees rather than commit ids: the rebuild is reproducible in content but
     # not in committer metadata, so a differing tree is the real signal.
     tree_built = git("rev-parse", f"{built}^{{tree}}").stdout.strip()
     tree_deployed = git("rev-parse", f"{deployed}^{{tree}}").stdout.strip()
     if tree_built == tree_deployed:
-        print(f"{MARKER_PASS} — {args.branch} reproduces the manifest exactly")
+        print(f"{MARKER_PASS} — {branch} reproduces the manifest exactly")
         return 0
 
     print(
-        f"FAIL {args.branch} differs from a fresh rebuild of the manifest "
+        f"FAIL {branch} differs from a fresh rebuild of the manifest "
         f"(tree {tree_deployed[:8]} != {tree_built[:8]})",
         file=sys.stderr,
     )
