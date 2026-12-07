@@ -35,3 +35,4 @@ e1dfb0c952c75aa05e9969e25a887f19fb9e170e ci/franken-gates                 ci: ga
 b4282d72bf2edd40de18cc5c3ff0cd8adde43ea0 codex/runtime-loader-collector-fixes fix(aws): retain collector evidence for external posture rules
 30edc060ac0d5e134c7d5f553e6082d7207e9b36 codex/runtime-loader-collector-fixes ci: smoke-test mounted rule discovery in the scanner image
 caa9941c22f8a45678b93cd31449f817e7f2afc5 codex/runtime-loader-collector-fixes ci: verify installed collector capabilities and stabilize CLI error tests
+08b3441d29bc5eae87b410b1b0d482ee03318f5c codex/runtime-loader-collector-fixes ci: rebuild from manifest pins and enforce the upstream rule catalog
