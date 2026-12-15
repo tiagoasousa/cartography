@@ -17,6 +17,7 @@ from kubernetes.client import V1ServiceSpec
 from kubernetes.client.exceptions import ApiException
 
 from cartography.intel.kubernetes.ingress import sync_ingress
+from cartography.intel.kubernetes.ingress_routes import sync_ingress_routes
 from cartography.intel.kubernetes.namespaces import sync_namespaces
 from cartography.intel.kubernetes.networkpolicies import sync_network_policies
 from cartography.intel.kubernetes.nodes import sync_nodes
@@ -63,6 +64,14 @@ SYNCS = [
         lambda client: sync_target_group_bindings(MagicMock(), client, 1, COMMON),
         None,
         id="target_group_bindings",
+    ),
+    pytest.param(
+        "cartography.intel.kubernetes.ingress_routes",
+        "get_ingress_routes",
+        "load_ingress_routes",
+        lambda client: sync_ingress_routes(MagicMock(), client, 1, COMMON),
+        None,
+        id="ingress_routes",
     ),
 ]
 
