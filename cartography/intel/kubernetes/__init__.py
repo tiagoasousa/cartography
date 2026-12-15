@@ -14,6 +14,7 @@ from cartography.intel.kubernetes.clusters import sync_kubernetes_cluster
 from cartography.intel.kubernetes.eks import sync as sync_eks
 from cartography.intel.kubernetes.gateway_api import sync_gateway_api
 from cartography.intel.kubernetes.ingress import sync_ingress
+from cartography.intel.kubernetes.ingress_routes import sync_ingress_routes
 from cartography.intel.kubernetes.namespaces import sync_namespaces
 from cartography.intel.kubernetes.networkpolicies import sync_network_policies
 from cartography.intel.kubernetes.nodes import sync_nodes
@@ -162,6 +163,9 @@ def start_k8s_ingestion(session: Session, config: Config) -> None:
             )
             sync_gateway_api(session, client, config.update_tag, common_job_parameters)
             sync_ingress(session, client, config.update_tag, common_job_parameters)
+            sync_ingress_routes(
+                session, client, config.update_tag, common_job_parameters
+            )
             sync_target_group_bindings(
                 session, client, config.update_tag, common_job_parameters
             )
