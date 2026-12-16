@@ -38,3 +38,4 @@ caa9941c22f8a45678b93cd31449f817e7f2afc5 codex/runtime-loader-collector-fixes ci
 08b3441d29bc5eae87b410b1b0d482ee03318f5c codex/runtime-loader-collector-fixes ci: rebuild from manifest pins and enforce the upstream rule catalog
 50588d37b2a44b0365038af6bdaeb441dfd4bf89 codex/manifest-verifier-mypy fix(ci): narrow the deployed ref before comparing manifest trees
 fbde2244d9cbc9890fe99392605bab64443df5a5 feat/kubernetes-traefik-ingressroutes feat(kubernetes): ingest Traefik IngressRoute routes and link them to Service backends
+de2bfc085a3352e72efd1ef0881a8252d7f22df5 feat/kubernetes-traefik-ingressroutes feat(kubernetes): ingest Traefik TraefikService backends and link them to Services
