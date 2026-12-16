@@ -26,6 +26,7 @@ from cartography.intel.kubernetes.storage import sync_storage
 from cartography.intel.kubernetes.target_group_bindings import (
     sync_target_group_bindings,
 )
+from cartography.intel.kubernetes.traefik_services import sync_traefik_services
 from cartography.intel.kubernetes.util import get_k8s_clients
 from cartography.intel.kubernetes.util import K8sClient
 from cartography.intel.kubernetes.workloads import sync_workloads
@@ -163,6 +164,9 @@ def start_k8s_ingestion(session: Session, config: Config) -> None:
             )
             sync_gateway_api(session, client, config.update_tag, common_job_parameters)
             sync_ingress(session, client, config.update_tag, common_job_parameters)
+            sync_traefik_services(
+                session, client, config.update_tag, common_job_parameters
+            )
             sync_ingress_routes(
                 session, client, config.update_tag, common_job_parameters
             )

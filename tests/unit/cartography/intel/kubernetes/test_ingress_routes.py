@@ -58,6 +58,7 @@ def test_transform_ingress_routes_expands_routes_and_backends():
         f"{NAMESPACE}/api-service",
         f"{NAMESPACE}/app-service",
     ]
+    assert transformed["backend_traefik_services"] == [f"{NAMESPACE}/weighted"]
 
     # The OR of two path prefixes expands into two clauses; the HostRegexp route
     # stays one clause.
@@ -87,11 +88,17 @@ def test_transform_ingress_routes_expands_routes_and_backends():
         f"{NAMESPACE}/app-service:http",
         f"{NAMESPACE}/api-service:8080",
     ]
+    assert transformed["route_traefik_services"] == [
+        "",
+        f"{NAMESPACE}/weighted",
+        f"{NAMESPACE}/weighted",
+        "",
+    ]
     assert transformed["route_priorities"] == ["20", "", "", ""]
-    # TraefikService backends and Method() conditions are reported as unmodeled.
-    assert transformed["route_unmodeled"][1] == "TraefikService(weighted)"
-    assert transformed["route_unmodeled"][3] == "Method(`GET`)"
+    # Only unparseable conditions are reported as unmodeled; Method() is not modelled.
     assert transformed["route_unmodeled"][0] == ""
+    assert transformed["route_unmodeled"][1] == ""
+    assert transformed["route_unmodeled"][3] == "Method(`GET`)"
 
 
 def test_transform_host_regexp_legacy_named_placeholder():

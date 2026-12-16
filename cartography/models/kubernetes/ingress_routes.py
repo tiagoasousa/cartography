@@ -59,6 +59,10 @@ class KubernetesIngressRouteNodeProperties(CartographyNodeProperties):
         "route_backends",
         description="Backend service references of each route clause as `<namespace>/<name>[:<port>]`, joined by '|'. Aligned by index.",
     )
+    route_traefik_services: PropertyRef = PropertyRef(
+        "route_traefik_services",
+        description="TraefikService backend references of each route clause as `<namespace>/<name>[:<port>]`, joined by '|'. Aligned by index.",
+    )
     route_priorities: PropertyRef = PropertyRef(
         "route_priorities",
         description="Explicit `spec.routes[].priority` of each route clause, aligned by index. Empty entry means the priority is not set.",
@@ -70,6 +74,10 @@ class KubernetesIngressRouteNodeProperties(CartographyNodeProperties):
     backend_service_qualified_names: PropertyRef = PropertyRef(
         "backend_service_qualified_names",
         description="`<namespace>/<name>` of the services the routes forward to, used to link the IngressRoute to its `KubernetesService` backends.",
+    )
+    backend_traefik_services: PropertyRef = PropertyRef(
+        "backend_traefik_services",
+        description="`<namespace>/<name>` of the TraefikServices the routes forward to, used to link the IngressRoute to its `KubernetesTraefikService` backends.",
     )
     creation_timestamp: PropertyRef = PropertyRef(
         "creation_timestamp",
@@ -159,6 +167,31 @@ class KubernetesIngressRouteToKubernetesServiceRel(CartographyRelSchema):
 
 
 @dataclass(frozen=True)
+class KubernetesIngressRouteToKubernetesTraefikServiceRelProperties(
+    CartographyRelProperties
+):
+    lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
+
+
+@dataclass(frozen=True)
+class KubernetesIngressRouteToKubernetesTraefikServiceRel(CartographyRelSchema):
+    """Links an IngressRoute to a TraefikService its routes forward to."""
+
+    target_node_label: str = "KubernetesTraefikService"
+    target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
+        {
+            "cluster_name": PropertyRef("CLUSTER_NAME", set_in_kwargs=True),
+            "qualified_name": PropertyRef("backend_traefik_services", one_to_many=True),
+        }
+    )
+    direction: LinkDirection = LinkDirection.OUTWARD
+    rel_label: str = "TARGETS"
+    properties: KubernetesIngressRouteToKubernetesTraefikServiceRelProperties = (
+        KubernetesIngressRouteToKubernetesTraefikServiceRelProperties()
+    )
+
+
+@dataclass(frozen=True)
 class KubernetesIngressRouteSchema(CartographyNodeSchema):
     "A Traefik IngressRoute that forwards traffic to Kubernetes services."
 
@@ -173,5 +206,6 @@ class KubernetesIngressRouteSchema(CartographyNodeSchema):
         [
             KubernetesIngressRouteToKubernetesNamespaceRel(),
             KubernetesIngressRouteToKubernetesServiceRel(),
+            KubernetesIngressRouteToKubernetesTraefikServiceRel(),
         ]
     )

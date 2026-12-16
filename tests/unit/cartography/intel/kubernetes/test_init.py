@@ -43,6 +43,9 @@ def test_start_k8s_ingestion_uses_external_id_for_eks_region(monkeypatch):
     monkeypatch.setattr(kubernetes, "sync_ingress", lambda *args, **kwargs: None)
     monkeypatch.setattr(kubernetes, "sync_ingress_routes", lambda *args, **kwargs: None)
     monkeypatch.setattr(
+        kubernetes, "sync_traefik_services", lambda *args, **kwargs: None
+    )
+    monkeypatch.setattr(
         kubernetes, "sync_target_group_bindings", lambda *args, **kwargs: None
     )
     monkeypatch.setattr(
