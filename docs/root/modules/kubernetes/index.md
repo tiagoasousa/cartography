@@ -66,13 +66,15 @@ If the identity cannot list network policies, Cartography skips both ingestion
 and cleanup and preserves existing `KubernetesNetworkPolicy` nodes. Ingested
 policies use `APPLIES_TO` edges to identify selected pods.
 
-When the Traefik IngressRoute CRDs are absent, Cartography treats IngressRoute
-inventory as empty and cleans stale `KubernetesIngressRoute` nodes. If the CRD
-exists but the identity cannot list it, Cartography skips ingestion and cleanup,
-preserving existing nodes. Ingested routes form the
-`IngressRoute -[:TARGETS]-> Service` traffic path, with each route's `match`
-expression expanded into host and path conditions the graph can match against a
-request hostname and path.
+When the Traefik IngressRoute and TraefikService CRDs are absent, Cartography
+treats that inventory as empty and cleans stale `KubernetesIngressRoute` and
+`KubernetesTraefikService` nodes. If a CRD exists but the identity cannot list
+it, Cartography skips that ingestion and cleanup, preserving existing nodes.
+Ingested routes form the `IngressRoute -[:TARGETS]-> Service` and
+`IngressRoute -[:TARGETS]-> TraefikService -[:TARGETS]-> Service` traffic paths
+(`TraefikService` backends can nest), with each route's `match` expression
+expanded into host and path conditions the graph can match against a request
+hostname and path.
 
 Until v1.0.0, if the identity cannot list persistent volumes, persistent volume
 claims, or storage classes, Cartography skips persistent storage ingestion and

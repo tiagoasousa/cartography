@@ -274,28 +274,28 @@ def _path_display(condition: _Condition) -> str:
 
 def _route_services(
     spec_route: dict[str, Any], namespace: str
-) -> tuple[list[str], list[str]]:
-    """Return (backend refs, unmodeled notes) for one Traefik route."""
+) -> tuple[list[str], list[str], list[str]]:
+    """Return (Service backends, TraefikService backends, unmodeled notes) for one Traefik route."""
     backends: list[str] = []
+    traefik_services: list[str] = []
     notes: list[str] = []
     for service in spec_route.get("services") or []:
         kind = service.get("kind") or "Service"
         name = service.get("name")
-        if kind != "Service":
-            # A TraefikService is a Traefik-level abstraction (weighted round robin,
-            # mirroring) that cartography does not model.
-            if name:
-                notes.append(f"{kind}({name})")
-            continue
         if not name:
             continue
         service_namespace = service.get("namespace") or namespace
-        port = service.get("port")
         ref = get_qualified_resource_name(service_namespace, name)
+        port = service.get("port")
         if port is not None and str(port) != "":
             ref = f"{ref}:{port}"
-        backends.append(ref)
-    return backends, notes
+        if kind == "Service":
+            backends.append(ref)
+        elif kind == "TraefikService":
+            traefik_services.append(ref)
+        else:
+            notes.append(f"{kind}({name})")
+    return backends, traefik_services, notes
 
 
 def _render_clauses(
@@ -349,19 +349,29 @@ def transform_ingress_routes(
         route_host_regexes: list[str] = []
         route_path_regexes: list[str] = []
         route_backends: list[str] = []
+        route_traefik_services: list[str] = []
         route_priorities: list[str] = []
         route_unmodeled: list[str] = []
         host_names: set[str] = set()
         backend_services: set[str] = set()
+        backend_traefik_services: set[str] = set()
 
         for spec_route in spec.get("routes") or []:
             match = spec_route.get("match") or ""
             priority = spec_route.get("priority")
             priority_str = "" if priority is None else str(priority)
-            backends, backend_notes = _route_services(spec_route, namespace)
+            backends, traefik_services, backend_notes = _route_services(
+                spec_route, namespace
+            )
             for backend in backends:
                 backend_services.add(
                     backend.rsplit(":", 1)[0] if ":" in backend else backend
+                )
+            for traefik_service in traefik_services:
+                backend_traefik_services.add(
+                    traefik_service.rsplit(":", 1)[0]
+                    if ":" in traefik_service
+                    else traefik_service
                 )
 
             clauses = _parse_match(match)
@@ -381,6 +391,7 @@ def transform_ingress_routes(
                 route_host_regexes.append(host_regex)
                 route_path_regexes.append(path_regex)
                 route_backends.append("|".join(backends))
+                route_traefik_services.append("|".join(traefik_services))
                 route_priorities.append(priority_str)
                 route_unmodeled.append(unmodeled_note)
                 for cond in host_conds:
@@ -401,9 +412,11 @@ def transform_ingress_routes(
                 "route_host_regexes": route_host_regexes,
                 "route_path_regexes": route_path_regexes,
                 "route_backends": route_backends,
+                "route_traefik_services": route_traefik_services,
                 "route_priorities": route_priorities,
                 "route_unmodeled": route_unmodeled,
                 "backend_service_qualified_names": sorted(backend_services),
+                "backend_traefik_services": sorted(backend_traefik_services),
                 "creation_timestamp": get_epoch(
                     parse_rfc3339(metadata.get("creationTimestamp"))
                 ),

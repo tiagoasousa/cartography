@@ -28,6 +28,7 @@ from cartography.intel.kubernetes.services import sync_services
 from cartography.intel.kubernetes.target_group_bindings import (
     sync_target_group_bindings,
 )
+from cartography.intel.kubernetes.traefik_services import sync_traefik_services
 from cartography.intel.kubernetes.workloads import sync_workloads
 
 COMMON = {"CLUSTER_ID": "cluster-id", "UPDATE_TAG": 1}
@@ -72,6 +73,14 @@ SYNCS = [
         lambda client: sync_ingress_routes(MagicMock(), client, 1, COMMON),
         None,
         id="ingress_routes",
+    ),
+    pytest.param(
+        "cartography.intel.kubernetes.traefik_services",
+        "get_traefik_services",
+        "load_traefik_services",
+        lambda client: sync_traefik_services(MagicMock(), client, 1, COMMON),
+        None,
+        id="traefik_services",
     ),
 ]
 
